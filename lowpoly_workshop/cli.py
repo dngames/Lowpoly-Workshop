@@ -19,7 +19,9 @@ def dispatch(args):
   lowpoly release DESTINATION.zip
   lowpoly serve FOLDER [--port 8000]
   lowpoly ASSET build [--force]
-  lowpoly ASSET check | review | skin | all | page | package | inspect
+  lowpoly ASSET check | review [--force] | skin | all | page | package | inspect
+  lowpoly ASSET shape-review REFERENCE --view VIEW [--crop X0 Y0 X1 Y1]
+  lowpoly ASSET lod-review BASELINE CANDIDATE [--node NAME]
   lowpoly ASSET features list
   lowpoly ASSET features review ID --decision accepted|repair|waived --note NOTE
   lowpoly ASSET workflow status | next
@@ -117,6 +119,33 @@ def dispatch(args):
         parser.add_argument("--budget", type=int, default=4)
         ns = parser.parse_args(args[2:])
         coverage.run(folder, ns.set, ns.size, ns.budget);return
+    if command == "shape-review":
+        from .kit.shape_review import run
+        parser = argparse.ArgumentParser(description="Compare an original reference crop with a current plain export render")
+        parser.add_argument("reference")
+        parser.add_argument("--view", required=True)
+        parser.add_argument("--crop", type=int, nargs=4)
+        parser.add_argument("--output")
+        parser.add_argument("--region", default="whole")
+        parser.add_argument("--name", default="comparison")
+        parser.add_argument("--background", choices=("border", "gradient", "blue"), default="border")
+        parser.add_argument("--tolerance", type=int, choices=range(1, 256), default=24,
+                            metavar="1..255")
+        parser.add_argument("--mask", help="Project-relative mask matching the cropped reference")
+        parser.add_argument("--mirror", action="store_true", help="Horizontally reflect the model view")
+        parser.add_argument("--band", action="append", nargs=3, default=[], metavar=("NAME", "LOW", "HIGH"),
+                            help="Name a band from LOW to HIGH as fractions of height from the base")
+        run(folder, parser.parse_args(args[2:]))
+        return
+    if command == "lod-review":
+        from .kit.lod_review import run
+        parser = argparse.ArgumentParser(description="Compare two exported LODs in their declared rest coordinates")
+        parser.add_argument("baseline")
+        parser.add_argument("candidate")
+        parser.add_argument("--node")
+        ns = parser.parse_args(args[2:])
+        run(folder, ns.baseline, ns.candidate, ns.node)
+        return
     if command == "paint":
         from .kit.paintcheck import run
         run(folder);return
@@ -153,7 +182,8 @@ def dispatch(args):
             parser=argparse.ArgumentParser();parser.add_argument("--source",default=None);parser.add_argument("--variant",nargs="+",default=None);parser.add_argument("--fit-variant",default=None);parser.add_argument("--size",type=int,default=1024);parser.add_argument("--no-align",action="store_true")
             ns=parser.parse_args(args[3:]);print(bake_lods(folder,ns.source,ns.variant,ns.fit_variant,ns.size,not ns.no_align));return
         raise ValueError("Unknown pixal3d action: "+action)
-    if command=="review":pipeline.blender("review.py",folder);return
+    if command=="review":
+        pipeline.blender("review.py",folder,*args[2:]);return
     if command=="skin":pipeline.blender("skin_export.py",folder);return
     if command=="all":
         from .runner import build
@@ -164,7 +194,7 @@ def dispatch(args):
         if spec.get("sets"):
             pipeline.blender("render.py",folder,"views");compose.run(folder)
         pipeline.blender("render.py",folder,"show")
-        pipeline.blender("review.py",folder)
+        pipeline.blender("review.py",folder,*(["--force"] if "--force" in args else []))
         page.build_page(folder,str(Path(pipeline.__file__).parent))
         package_asset(folder)
         raise SystemExit(0 if okay else 1)

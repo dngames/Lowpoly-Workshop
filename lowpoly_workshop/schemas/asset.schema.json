@@ -115,7 +115,8 @@
               "connected",
               "clear",
               "fit",
-              "support"
+              "support",
+              "mirror"
             ]
           }
         }

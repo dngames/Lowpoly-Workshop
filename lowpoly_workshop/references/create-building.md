@@ -76,6 +76,15 @@ The old 685 / 517 / 201 / 28 triangle blockout is superseded by this remodel. Th
 
 ## Check, inspect and package
 
+To check proportions before painting, include `plain` in the project's `review.modes`, run `lowpoly work/station-rest-house build` and `lowpoly work/station-rest-house review`, then compare the front crop on the original sheet:
+
+```sh
+lowpoly work/station-rest-house shape-review ref/station_rest_house_v01.png --view front --crop 10 35 575 475 --tolerance 42 --name front --band terrace .05 .35 --band upper-storey .45 .65 --band main-roof .68 .85
+lowpoly work/station-rest-house lod-review out/station_rest_house_LOD0.glb out/station_rest_house_LOD2.glb
+```
+
+Inspect `out/shape/front/overlay.png` before using its span measurements. This sheet includes a cast shadow and the clay camera is slightly elevated. Use the bands to direct a closer inspection of the terrace and roof. The window spacing and trim need their own close-ups.
+
 After editing:
 
 ```sh

@@ -110,6 +110,10 @@ already works this way.
 
 ## Inspect a review sheet and the runtime
 
+For a clean, nearly orthographic original, render a plain rest shot and run `lowpoly ASSET shape-review REFERENCE --view front --crop X0 Y0 X1 Y1`. Its overlay and report land in `out/shape/comparison/`. The comparison centres and scales both silhouettes to the same height, preserving aspect ratios. Red shows model-only pixels, blue shows reference-only pixels and grey shows overlap. Named `--band LABEL LOW HIGH` entries measure spans at meaningful heights, with 0 at the base and 1 at the top. Inspect the mask and report before correcting proportions. Perspective, cast shadows and internal landmarks still need visual review. Use a project-local `--mask` for an explicitly prepared binary mask when background separation is unreliable.
+
+Use `lowpoly ASSET lod-review out/near.glb out/far.glb` to see triangle savings, bounds and sampled surface error in both directions without realigning either export. Use `--node NAME` to inspect a named part present in both outputs. A low error can identify a simplification worth inspecting. Check silhouettes, UVs, shading and motion at the intended distance before adopting it.
+
 Review front, back, both sides, top and a useful three-quarter view, adapting the views to the
 asset and available references. After fitting, run the best-view paint check (`lowpoly <asset> paint`, see [legacy-fitting.md](legacy-fitting.md)) and read every flagged face against the sheet. Label the output, pose and camera; use consistent framing for
 before/after comparisons. Inspect silhouette, proportions, thickness, paint and exposed interiors.

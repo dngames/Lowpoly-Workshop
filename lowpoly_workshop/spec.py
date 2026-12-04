@@ -89,7 +89,7 @@ def validate(spec, root):
             array=finite(value)
             if array.shape not in ((3,),(3,3)):raise ValueError("Pose requires Euler vector or rotation matrix")
     for relation in spec.get("relations", []):
-        if relation.get("type") not in ("connected", "clear", "fit", "support"):
+        if relation.get("type") not in ("connected", "clear", "fit", "support", "mirror"):
             raise ValueError("Unknown relation type")
         if relation["type"] in ("fit", "support"):
             finite(relation["direction"], 3)
@@ -97,6 +97,13 @@ def validate(spec, root):
                 raise ValueError("fit/support relations require explicit world-space samples")
             for p in relation["samples"]:
                 finite(p, 3)
+        if relation["type"] == "mirror":
+            finite(relation["point"], 3)
+            normal = finite(relation["normal"], 3)
+            if not normal.any():
+                raise ValueError("Mirror relation needs a nonzero plane normal")
+            if "anchor" in relation and (not isinstance(relation["anchor"], str) or not relation["anchor"]):
+                raise ValueError("Mirror relation anchor must name a node")
         for field in ("max_gap", "min_gap", "min", "max"):
             if field in relation and (not math.isfinite(relation[field]) or relation[field] < 0):
                 raise ValueError(f"{field} must be finite and nonnegative")

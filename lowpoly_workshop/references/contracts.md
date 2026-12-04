@@ -24,6 +24,7 @@ Poses map names to node Euler angles `[rx,ry,rz]` in degrees or 3×3 matrices. R
 
 - connected: contact/overlap within max_gap, optionally min_fraction of sampled surface points. For joints/cuffs.
 - clear: reject detected crossings/containment and require sampled min_gap. For accessory clearance.
+- mirror: compare two parts (or one symmetric part against itself) in both directions after reflecting across a declared plane. Set `point` and `normal` in rest world coordinates, with `max_gap` in metres (default 0.003). An optional `anchor` names a node whose pose moves the plane. Without an anchor the plane stays fixed. Use `poses: ["rest"]` for symmetry that only applies at rest.
 - fit: explicit samples in node a's world-rest coordinates, direction toward b, allowed min/max ray distances. For shell fit.
 - support: the same explicit ray check for soles/pedals, hips/saddle, wheels/ground or supported props.
 
@@ -44,6 +45,8 @@ This catches a face decal leaking onto a chin/underside or excessive UV distorti
 Review accepts size, views, modes and regions. Views are front/back/side/quarter/top/below. Modes are textured/plain/checker/wireframe/gloss. A region has a name, nodes or world-rest bounds `[[min],[max]]`, and optional views, modes, margin and isolation. Node bounds follow each pose. Explicit bounds stay fixed. Context stays visible unless isolation is requested.
 
 Add `"modes": ["plain", "gloss"]` to a review region or guided feature for matching clay and gloss close-ups. The neutral glossy surface makes bevel breaks, ripples and normal seams easier to see. Include `"gloss"` in `review.modes` for whole-model shots. Run `lowpoly ASSET review` to render and `lowpoly ASSET page` to view the images in the local review gallery.
+
+Repeat `lowpoly ASSET review` after a repair. Verified PNGs can be reused when the visible geometry, transforms, framing, mode and renderer match. Textured and checker shots also require the same GLB bytes. Isolated clay, gloss and wireframe shots can survive an edit elsewhere in the export. Every shot in the new index carries the current source, export and image evidence. Use `review --force` to regenerate everything.
 
 Review imports each actual GLB and applies declared rigid node poses without changing exports. Skinned pose review is separate in Blender/the game. Skeletal export verifies a finite posed roundtrip, not universal deformation quality.
 
