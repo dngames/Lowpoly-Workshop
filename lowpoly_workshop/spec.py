@@ -100,9 +100,10 @@ def validate(spec, root):
         for field in ("max_gap", "min_gap", "min", "max"):
             if field in relation and (not math.isfinite(relation[field]) or relation[field] < 0):
                 raise ValueError(f"{field} must be finite and nonnegative")
+    from .features import MODES, validate as validate_features
     review=spec.get('review',{})
     if not set(review.get('views',[]))<=set(('front','back','side','quarter','top','below')):raise ValueError('Unknown review view')
-    if not set(review.get('modes',[]))<=set(('textured','plain','checker','wireframe')):raise ValueError('Unknown review mode')
+    if not set(review.get('modes',[]))<=set(MODES):raise ValueError('Unknown review mode')
     if not 64<=review.get('size',512)<=4096:raise ValueError('Review size must be 64..4096')
     for region in review.get("regions", []):
         if not region.get("nodes") and not region.get("bounds"):
@@ -111,7 +112,6 @@ def validate(spec, root):
             bounds=finite(region['bounds'])
             if bounds.shape!=(2,3) or not (bounds[1]>bounds[0]).all():raise ValueError('Invalid review bounds')
         if region.get('margin',1.3)<=0:raise ValueError('Review margin must be positive')
-    from .features import validate as validate_features
     validate_features(spec, root)
     return spec
 

@@ -4,7 +4,7 @@ from .spec import local_path
 
 STAGES = ("proportions", "construction", "appearance", "motion-export")
 VIEWS = ("front", "back", "side", "quarter", "top", "below")
-MODES = ("textured", "plain", "checker", "wireframe")
+MODES = ("textured", "plain", "checker", "wireframe", "gloss")
 
 
 def image_dimensions(path):

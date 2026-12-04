@@ -34,10 +34,16 @@ def main():
         sc.eevee.taa_render_samples=int(os.environ.get('LOWPOLY_RENDER_SAMPLES','16'))
         size=int(cfg.get('size',512));sc.render.resolution_x=size;sc.render.resolution_y=size;sc.render.resolution_percentage=100
         plain=bpy.data.materials.new('Review clay');plain.diffuse_color=(.55,.65,.7,1)
+        gloss = bpy.data.materials.new('Review gloss')
+        gloss.use_nodes = True
+        gloss_shader = gloss.node_tree.nodes['Principled BSDF']
+        gloss_shader.inputs['Base Color'].default_value = plain.diffuse_color
+        gloss_shader.inputs['Roughness'].default_value = .24
         wire=bpy.data.materials.new('Review edges');wire.diffuse_color=(.04,.06,.08,1)
         checker=bpy.data.materials.new('UV checker');checker.use_nodes=True;nt=checker.node_tree
         tex=nt.nodes.new('ShaderNodeTexChecker');tex.inputs['Scale'].default_value=16
         uv=nt.nodes.new('ShaderNodeTexCoord');nt.links.new(uv.outputs['UV'],tex.inputs['Vector']);nt.links.new(tex.outputs['Color'],nt.nodes['Principled BSDF'].inputs['Base Color'])
+        review_materials = {'plain': plain, 'checker': checker, 'wireframe': wire, 'gloss': gloss}
         regions=[dict(name='whole',nodes=list(objs),views=whole_views,modes=whole_modes)] + list(cfg.get('regions',[])) + feature_regions(a.spec,output['file'])
         # Suspect source regions get an exported-mesh close-up automatically.
         suspect=set(i.get('node') for i in uv_diagnostics(nodes,a.gen.ATLAS) if i.get('node'))
@@ -72,11 +78,14 @@ def main():
                 if span<=0:continue
                 for o in meshes:o.hide_render=bool(region.get('isolate',False) and o not in chosen)
                 for mode in region.get('modes',cfg.get('modes',['textured','plain','checker'])):
-                    if mode not in ('textured','plain','checker','wireframe'):raise ValueError('Unknown review mode '+mode)
+                    if mode != 'textured' and mode not in review_materials:
+                        raise ValueError('Unknown review mode ' + mode)
                     mods=[]
                     for o in meshes:
                         o.data.materials.clear()
-                        for m in (base[o.name] if mode=='textured' else [checker if mode=='checker' else wire if mode=='wireframe' else plain]):o.data.materials.append(m)
+                        materials = base[o.name] if mode == 'textured' else [review_materials[mode]]
+                        for material in materials:
+                            o.data.materials.append(material)
                         if mode=='wireframe':
                             mod=o.modifiers.new('Review wireframe','WIREFRAME');mod.thickness=span*.0015;mods.append((o,mod))
                     for view in region.get('views',cfg.get('views',list(VIEWS))):

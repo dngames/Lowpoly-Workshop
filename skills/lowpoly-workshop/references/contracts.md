@@ -41,7 +41,9 @@ This catches a face decal leaking onto a chin/underside or excessive UV distorti
 
 ## Review
 
-Review accepts size, views, modes and regions. Views: front/back/side/quarter/top/below. Modes: textured/plain/checker/wireframe. A region has name, nodes or world-rest bounds `[[min],[max]]`, optional views/margin/isolate. Node bounds follow each pose; explicit bounds stay fixed. Context stays visible unless isolation is requested.
+Review accepts size, views, modes and regions. Views are front/back/side/quarter/top/below. Modes are textured/plain/checker/wireframe/gloss. A region has a name, nodes or world-rest bounds `[[min],[max]]`, and optional views, modes, margin and isolation. Node bounds follow each pose. Explicit bounds stay fixed. Context stays visible unless isolation is requested.
+
+Add `"modes": ["plain", "gloss"]` to a review region or guided feature for matching clay and gloss close-ups. The neutral glossy surface makes bevel breaks, ripples and normal seams easier to see. Include `"gloss"` in `review.modes` for whole-model shots. Run `lowpoly ASSET review` to render and `lowpoly ASSET page` to view the images in the local review gallery.
 
 Review imports each actual GLB and applies declared rigid node poses without changing exports. Skinned pose review is separate in Blender/the game. Skeletal export verifies a finite posed roundtrip, not universal deformation quality.
 
