@@ -24,6 +24,14 @@ character_cleanup.remove_internal_faces conservatively removes fully hidden face
 
 Place origins on useful support points; declare ground/support contacts and mount sockets. For hollow vessels/boats, model outer shell, inner wall, rim and floor thickness with correct winding. Intentional openings can coexist with watertight material. Separate mechanisms before animation. Engine collision proxies/physics belong in adapters.
 
+## Repeated parts and joints
+
+Build one representative louver, tile, rail or strap before repeating it. Give it a named review region with `isolate: true` and a checker view to inspect its evaluated UV corners, direction and seams. Check the same part with its receiving surfaces visible to see how it seats. Correct the generator recipe before instancing it elsewhere.
+
+Carry the physical right/up axes for a panel or cumulative distances along a sweep into the UV calculation. Choose seams at corners or on covered sides. Reuse those coordinates at each repeat, then let the existing atlas mapping handle placement. A label needs a separate shell only when the edge or thickness matters at the intended viewing distance.
+
+For a rail, strap or bracket with two attachment points, declare a `fit` or `support` relation for each required interface. Give each relation explicit rays at the relevant end. A whole-part contact can pass when one end touches. The check reports indices of samples outside the declared range. Use `mirror` for parts that should match across a specified plane.
+
 ## Isolate one character from a generated group
 
 A generated scene can join a neighbor's shield to the intended character's arm and cape. In one repair, removing that shield opened both surfaces. The idle view also hid fragments that protruded during the attack. Treat the extracted figure as an intermediate asset and preserve the original mesh, reference and generation record so the cuts can be reviewed.

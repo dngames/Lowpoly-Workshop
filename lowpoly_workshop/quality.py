@@ -38,6 +38,21 @@ def samples(tri,limit=128):
     q=np.unique(np.round(q,7),axis=0)
     return q[np.linspace(0,len(q)-1,min(limit,len(q)),dtype=int)] if len(q) else q
 
+
+def surface_delta(a, b, limit=128, plane=None):
+    """Measure sampled distances in both directions. Optionally reflect A in a plane."""
+    sa, sb = samples(a, limit), samples(b, limit)
+    if plane is not None:
+        point, normal = plane
+        a = a - 2 * ((a - point) @ normal)[..., None] * normal
+        sa = sa - 2 * ((sa - point) @ normal)[..., None] * normal
+    _, forward = closest_points(sa, b)
+    _, reverse = closest_points(sb, a)
+    return {
+        "a_to_b_m": {"p90": float(np.percentile(forward, 90)), "max": float(forward.max()), "samples": len(sa)},
+        "b_to_a_m": {"p90": float(np.percentile(reverse, 90)), "max": float(reverse.max()), "samples": len(sb)},
+    }
+
 def relation_result(relation,geo):
     kind=relation["type"];a,b=relation["a"],relation["b"]
     if a not in geo or b not in geo:
@@ -45,6 +60,11 @@ def relation_result(relation,geo):
     ta,tb=geo[a],geo[b]
     if not len(ta) or not len(tb):
         return False,{"reason":"relation requires mesh surfaces"}
+    if kind == "mirror":
+        plane = (np.asarray(relation["point"]), np.asarray(relation["normal"]))
+        detail = surface_delta(ta, tb, plane=plane)
+        tolerance = relation.get("max_gap", .003)
+        return max(row["max"] for row in detail.values()) <= tolerance + 1e-7, {**detail, "max_gap_m": tolerance}
     if kind in ("fit","support"):
         try:
             # Distances measured from the explicit samples to the host, along declared rays.
@@ -52,7 +72,9 @@ def relation_result(relation,geo):
         except ValueError as e:
             return False,{"reason":str(e)}
         low,high=relation.get("min",0.),relation.get("max",.02)
-        return bool(np.all((dist>=low-1e-7)&(dist<=high+1e-7))),{"min_distance":float(dist.min()),"max_distance":float(dist.max()),"allowed":[low,high]}
+        failures = np.flatnonzero((dist < low - 1e-7) | (dist > high + 1e-7))
+        return not len(failures), {"min_distance": float(dist.min()), "max_distance": float(dist.max()),
+                                   "allowed": [low, high], "failed_sample_indices": failures.tolist()}
     sa,sb=samples(ta),samples(tb)
     _,da=closest_points(sa,tb);_,db=closest_points(sb,ta)
     crossings=intersect(ta,tb)
@@ -68,18 +90,32 @@ def relation_result(relation,geo):
     return bool(okay),{"crossings":crossings,"contact_fraction":fraction,"min_gap":gap}
 
 def check_relations(nodes,relations,poses,report):
+    if not relations:
+        return
     from .kit.mesh import triangles
+    rest_triangles = {name: triangles({name: node})[0].reshape(-1, 3, 3) for name, node in nodes.items()}
     for pose_name,pose in {"rest":{},**poses}.items():
         tf=rig.world_transforms(nodes,pose)
         geo={}
-        for name,nd in nodes.items():
-            tris,_,_=triangles({name:nd});tris=tris.reshape(-1,3,3);r,t=tf[name]
+        for name,tris in rest_triangles.items():
+            r,t=tf[name]
             geo[name]=tris@r.T+t
         for rel in relations:
             if rel.get("poses") and pose_name not in rel["poses"]:
                 continue
             moved=dict(rel)
-            if "samples" in rel:
+            if rel["type"] == "mirror":
+                # The declared plane follows the optional anchor, including its rotation.
+                anchor = rel.get("anchor")
+                if anchor and anchor not in tf:
+                    report(False, f"mirror: {rel['a']} / {rel['b']} at {pose_name}", f"Missing anchor {anchor!r}")
+                    continue
+                r, t = tf[anchor] if anchor else (np.eye(3), np.zeros(3))
+                moved["point"] = np.asarray(rel["point"]) @ r.T + t
+                normal = np.asarray(rel["normal"])
+                normal = normal / np.abs(normal).max()
+                moved["normal"] = r @ (normal / np.linalg.norm(normal))
+            if "samples" in rel and rel["a"] in tf:
                 # Samples are authored on node a in rest world coordinates.
                 r,t=tf[rel["a"]]
                 moved["samples"]=(np.asarray(rel["samples"])@r.T+t).tolist()
